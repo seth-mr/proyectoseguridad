@@ -1,0 +1,91 @@
+== Estrategia de despliegue seguro
+
+=== Descripción de la configuración de servidores y servicios
+
+El proyecto se despliega con Vagrant y Puppet en tres máquinas virtuales Ubuntu Server, separando responsabilidades:
+
+* `frontendnet`: ejecuta la aplicación ASP.NET Core MVC.
+* `backendnode`: ejecuta la API REST Node.js.
+* `database`: ejecuta MySQL.
+
+El acceso desde Windows se realiza por HTTPS mediante Apache como reverse proxy:
+
+* `https://localhost:8443` redirige al frontend.
+* `https://localhost:3443` redirige al backend.
+
+Internamente, los servicios de aplicación no quedan expuestos directamente:
+
+* ASP.NET Core escucha en `127.0.0.1:8080` dentro de `frontendnet`.
+* Node.js escucha en `127.0.0.1:3000` dentro de `backendnode`.
+* Apache publica ambos servicios por `443/tcp` usando certificados autofirmados.
+
+La disponibilidad se maneja con servicios del sistema:
+
+* El backend Node.js se administra con PM2 y `systemd` mediante `pm2-vagrant`.
+* El frontend se administra con `systemd` mediante el servicio `frontendnet`.
+* Apache se ejecuta como servicio en frontend y backend.
+* MySQL se ejecuta como servicio en la VM `database`.
+
+La exposición de red se limita con UFW:
+
+* `frontendnet`: permite `22/tcp` y `443/tcp`.
+* `backendnode`: permite `22/tcp` y `443/tcp`.
+* `database`: permite `22/tcp` y `3306/tcp` solo desde `backendnode`.
+
+Esto permite que el usuario acceda al sistema por HTTPS, pero evita que Node.js, ASP.NET Core y MySQL queden publicados directamente.
+
+=== Reporte de estrategia de respaldos
+
+Actualmente el proyecto no tiene implementado un sistema automático de respaldos programados.
+
+La estrategia definida para el entorno actual es respaldo manual de la base de datos MySQL antes de cambios importantes, entrega o pruebas destructivas. El respaldo debe realizarse desde la VM `database` o desde `backendnode`, usando `mysqldump` con el usuario de aplicación.
+
+Comando propuesto:
+
+[source,bash]
+----
+mysqldump -h 192.168.56.12 -u LeoySeth -p mercadolibrenode > mercadolibrenode-backup.sql
+----
+
+El archivo generado debe guardarse fuera de la VM, por ejemplo en la carpeta compartida de Vagrant, para evitar perderlo .
+
+
+
+
+=== Descripción del sistema de auditoría y respuesta a incidentes
+
+El sistema cuenta con bitácora de aplicación en la base de datos. Esta bitácora registra eventos relevantes como:
+
+* Inicio de sesión.
+* Cierre de sesión.
+* Solicitud y verificación de registros.
+* Acciones administrativas sobre usuarios, categorías, productos y archivos.
+* Compras válidas.
+* Compras inválidas.
+
+La bitácora permite revisar actividad sospechosa o acciones relevantes dentro del sistema. Además, el entorno conserva logs de infraestructura:
+
+* Logs de Apache en `backendnode` y `frontendnet`.
+* Logs de PM2 para el backend Node.js.
+* Logs de `systemd` para servicios como `pm2-vagrant`, `frontendnet`, `apache2` y `mysql`.
+
+Comandos útiles para auditoría:
+
+[source,bash]
+----
+pm2 logs backendnode
+sudo systemctl status pm2-vagrant
+sudo systemctl status apache2
+sudo journalctl -u frontendnet
+sudo journalctl -u mysql
+sudo tail -f /var/log/apache2/backendnode_ssl_error.log
+sudo tail -f /var/log/apache2/frontendnet_ssl_error.log
+----
+
+Respuesta básica a incidentes:
+
+* Revisar la bitácora del sistema desde el módulo administrativo.
+* Revisar logs de Apache, PM2, systemd y MySQL.
+* Identificar usuario, IP, acción y horario del evento.
+* Detener o reiniciar servicios si llegase a ser necesario.
+* Restaurar respaldo manual si la base de datos fue alterada.

@@ -1,0 +1,13 @@
+== Conclusiones
+
+=== Conclusión de Seth
+
+Durante el desarrollo de este proyecto aprendí que escribir código seguro no debe verse como una actividad adicional al final del desarrollo, sino como una parte natural del proceso de construcción del software. Muchas de las medidas implementadas, como validar entradas, proteger rutas, usar HTTPS, aplicar roles, evitar el uso de `root` en la base de datos y registrar eventos en bitácora, no fueron difíciles de integrar cuando se pensaron desde la arquitectura del sistema.
+
+También comprendí que la seguridad puede hacer una diferencia real en el funcionamiento de una aplicación. Un sistema que valida correctamente, limita accesos, protege credenciales y reduce su superficie de exposición no solo cumple con un requisito académico, sino que también ofrece mayor confianza y estabilidad. Después de este proyecto, considero que la seguridad debe darse por hecho en cualquier desarrollo serio, igual que la funcionalidad principal del sistema.
+
+=== Conclusión de Leo
+
+Este proyecto me permitió entender que el código seguro no consiste únicamente en agregar herramientas o configuraciones al final, sino en tomar buenas decisiones durante todo el desarrollo. Separar frontend, backend y base de datos, usar autenticación con tokens, aplicar autorización por roles, cifrar contraseñas y controlar los puertos expuestos son prácticas que pueden implementarse sin volver el proyecto innecesariamente complejo.
+
+La experiencia también mostró que la seguridad sí cambia el resultado final de una aplicación. Pequeñas decisiones, como rechazar entradas malformadas, evitar credenciales privilegiadas y registrar acciones importantes, pueden prevenir errores graves o accesos no autorizados. Por eso, la seguridad no debe considerarse un extra opcional, sino una responsabilidad básica al escribir código y desplegar sistemas.

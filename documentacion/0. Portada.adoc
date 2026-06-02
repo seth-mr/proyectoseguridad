@@ -1,0 +1,56 @@
+[.text-center]
+*Universidad Veracruzana*
+
+[.text-center]
+[.font-size-lg]
+Programación Segura
+
+[.text-center]
+[.blank]
+{nbsp}
+{nbsp}
+{nbsp}
+
+[.text-center]
+[.blank]
+{nbsp}
+
+[.text-center]
+[.font-size-xl]
+*MercadoLibre *
+
+[.text-center]
+[.blank]
+{nbsp}
+{nbsp}
+{nbsp}
+{nbsp}
+{nbsp}
+
+'''
+
+[.text-center]
+*Integrantes*
+
+[.text-center]
+Seth Marquez Rodriguez +
+_ZS23014042_
+
+[.text-center]
+Leonardo Daniel Ortega Teoba +
+_ZS23014097_
+
+[.text-center]
+[.blank]
+{nbsp}
+{nbsp}
+{nbsp}
+
+[.text-center]
+*Información de la materia*
+
+[.text-center]
+*Materia:* Programación Segura +
+*Docente:* VERA AMARO, GUILLERMO HUMBERTO +
+*Tipo de entrega:* Proyecto final +
+*Fecha de entrega:* 23 de mayo de 2026

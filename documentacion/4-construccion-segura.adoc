@@ -1,0 +1,267 @@
+== Construccion segura
+
+Esta seccion describe las decisiones de construccion segura implementadas en el proyecto. El contenido se alinea con el codigo del backend Node.js, el frontend ASP.NET Core MVC, la base de datos MySQL y el ambiente de despliegue con Vagrant y Puppet.
+
+=== Seleccion justificada de la pila tecnologica
+
+La pila tecnologica se eligio buscando separacion de responsabilidades, soporte para controles de seguridad comunes y facilidad para desplegar el sistema en un ambiente reproducible.
+
+[cols="1,2,3", options="header"]
+|===
+|Componente |Tecnologia |Justificacion de seguridad
+
+|Backend
+|Node.js 20, Express 5, Sequelize, mysql2
+|Express permite organizar rutas, controladores y middlewares. Sequelize encapsula el acceso a MySQL mediante modelos y reduce el uso de SQL manual. `mysql2` se integra con Sequelize para conexiones a la base de datos.
+
+|Frontend
+|ASP.NET Core MVC sobre .NET 10
+|MVC separa controladores, vistas y modelos. ASP.NET Core proporciona autenticacion por cookie, autorizacion por atributos, sesiones, validacion con DataAnnotations, filtros antiforgery y configuracion de cabeceras HTTP.
+
+|Base de datos
+|MySQL
+|Permite persistir usuarios, roles, productos, categorias, archivos, registros pendientes y bitacora. La aplicacion se conecta con usuario no-root y la base queda en una maquina virtual separada.
+
+|Cifrado y autenticacion
+|bcrypt, jsonwebtoken, cookies HTTP-only, OpenSSL
+|`bcrypt` se usa para hashes de contrasena. `jsonwebtoken` genera JWT y refresh tokens firmados. Las cookies HTTP-only reducen acceso desde JavaScript. OpenSSL genera certificados autofirmados para HTTPS en el ambiente academico.
+
+|Validacion y seguridad web
+|express-validator, validadores propios, DataAnnotations, ValidateAntiForgeryToken
+|El frontend valida formularios antes de enviar datos. El backend valida cuerpos JSON, tipos, longitudes, campos desconocidos y caracteres peligrosos. Varias acciones POST del frontend usan proteccion antiforgery.
+
+|Infraestructura
+|Vagrant, Puppet, Apache, UFW, PM2, systemd
+|Vagrant y Puppet hacen reproducible el ambiente. Apache funciona como proxy inverso HTTPS. UFW limita puertos. PM2 y systemd permiten arranque automatico y reinicio de servicios.
+|===
+
+=== Patron arquitectonico de software elegido
+
+El sistema utiliza una arquitectura web distribuida por capas:
+
+* Capa de presentacion: frontend ASP.NET Core MVC.
+* Capa de aplicacion: API REST en Node.js con Express.
+* Capa de persistencia: MySQL accedido desde Sequelize.
+* Capa transversal de seguridad: autenticacion, autorizacion, validacion, bitacora, manejo de errores, HTTPS y firewall.
+
+En el frontend se aplica el patron MVC: controladores para acciones de usuario, vistas Razor para la interfaz y modelos con DataAnnotations para validacion. En el backend se usa una separacion por rutas, controladores, servicios, middlewares, modelos y migraciones. Esta organizacion evita concentrar logica de negocio, acceso a datos y validaciones en un solo punto.
+
+=== Descripcion de la configuracion del entorno de desarrollo
+
+El proyecto puede ejecutarse en ambiente local de desarrollo y en ambiente virtualizado de despliegue.
+
+En desarrollo local:
+
+* El backend se ejecuta como aplicacion Node.js mediante `npm start` o `node index.js`.
+* El frontend se ejecuta con `dotnet run`.
+* La configuracion sensible del backend se toma desde `.env`, incluyendo host, base de datos, usuario, contrasena, puerto y secretos de JWT.
+* El frontend toma la URL de la API desde `URLWebAPI` o `UrlWebAPI`.
+
+En ambiente virtualizado:
+
+* Vagrant crea tres maquinas virtuales: `frontendnet`, `backendnode` y `database`.
+* Puppet aprovisiona cada maquina con sus paquetes, configuracion, servicios y firewall.
+* `frontendnet` publica la aplicacion .NET y la ejecuta como servicio systemd en `127.0.0.1:8080`.
+* `backendnode` sincroniza el codigo Node.js, ejecuta migraciones y administra el proceso con PM2 y systemd en `127.0.0.1:3000`.
+* `database` instala MySQL, crea la base `mercadolibrenode` y configura el usuario de aplicacion.
+* Apache expone frontend y backend por HTTPS en el puerto `443` de cada VM.
+* Desde Windows se accede al frontend por `https://localhost:8443` y al backend por `https://localhost:3443`.
+
+=== Estrategia de autenticacion y autorizacion
+
+La autenticacion combina JWT en la API y cookie de autenticacion en el frontend.
+
+==== Autenticacion
+
+* El usuario inicia sesion desde el frontend con correo y contrasena.
+* El frontend envia las credenciales a `POST /api/auth`.
+* El backend busca el usuario por correo y compara la contrasena con `bcrypt.compare`.
+* Si las credenciales son validas, el backend genera un JWT de acceso y un refresh token.
+* El frontend guarda identidad, rol, JWT y refresh token como claims dentro de la cookie de autenticacion.
+* La cookie del frontend es HTTP-only, SameSite=Lax y tiene expiracion configurada.
+* Los servicios `HttpClient` del frontend agregan el JWT como `Authorization: Bearer`.
+
+==== Refresh token y expiracion de sesion
+
+* El JWT tiene expiracion configurada por `JWT_EXPIRACION` y por defecto usa `20m`.
+* El refresh token se firma con `REFRESH_TOKEN_SECRET` o con un secreto derivado de `JWT_SECRET`.
+* El refresh token expira por `REFRESH_TOKEN_EXPIRACION` y por defecto usa `7d`.
+* Cuando la API responde `401`, el frontend intenta renovar el JWT usando el refresh token.
+* Si la renovacion funciona, el frontend actualiza la cookie y repite la solicitud original.
+* El refresh token se rota en cada uso valido.
+* La revocacion de refresh token se mantiene en memoria del proceso backend; por lo tanto, no persiste si se reinicia Node.js.
+
+==== Autorizacion
+
+* En backend, las rutas protegidas usan el middleware `Authorize`.
+* El middleware valida la firma del JWT y comprueba el rol del claim.
+* Las rutas administrativas usan rol `Administrador`.
+* Las rutas de carrito y compra usan rol `Usuario`.
+* Las rutas de consulta de catalogo permiten `Usuario` y `Administrador`.
+* En frontend, los controladores usan atributos `[Authorize]` y `[Authorize(Roles = "...")]` para proteger vistas privadas.
+
+=== Estrategia de integracion segura con la base de datos (ORM)
+
+La API se integra con MySQL mediante Sequelize.
+
+Controles implementados:
+
+* La configuracion de conexion se carga desde variables de entorno mediante `dotenv`.
+* Sequelize define modelos para `usuario`, `rol`, `registroPendiente`, `categoria`, `producto`, `archivo` y `bitacora`.
+* Las migraciones versionan la estructura de tablas y campos.
+* Los controladores usan operaciones de modelo como `findOne`, `findByPk`, `create`, `update` y `destroy`.
+* Las consultas por relaciones usan asociaciones Sequelize, por ejemplo usuario-rol y producto-categoria.
+* El backend valida datos antes de consultar o persistir.
+* Puppet configura la base de datos y crea el usuario de aplicacion a partir del `.env`.
+* La aplicacion usa el usuario `LeoySeth` para conectarse a `mercadolibrenode`; no usa `root` para operar.
+* MySQL acepta conexiones al puerto `3306` solo desde la VM `backendnode`.
+
+Esta estrategia reduce el riesgo de inyeccion SQL porque la logica principal no concatena SQL con entradas del usuario. Ademas, la separacion fisica de la base de datos limita la exposicion directa desde Windows o desde el frontend.
+
+=== Estrategia de comunicacion segura entre frontend y backend
+
+La comunicacion segura se implementa en dos niveles: transporte HTTPS y propagacion controlada del token de API.
+
+* Apache actua como proxy inverso HTTPS frente al frontend y al backend.
+* Los certificados autofirmados se generan con OpenSSL durante el aprovisionamiento.
+* El frontend consume la API usando `URLWebAPI`.
+* En la VM `frontendnet`, `URLWebAPI` apunta a `https://192.168.56.10`, que corresponde a la VM del backend.
+* ASP.NET Core valida que `URLWebAPI` sea una URL absoluta antes de iniciar.
+* `EnviaBearerDelegatingHandler` agrega el JWT al encabezado `Authorization`.
+* `RefrescaTokenDelegatingHandler` intenta renovar el JWT cuando recibe `401`.
+* El backend tiene CORS configurado con una lista de origenes permitidos, incluyendo `https://localhost:8443` y `https://192.168.56.11`.
+* Los servicios internos escuchan en loopback dentro de cada VM: Node.js en `127.0.0.1:3000` y ASP.NET Core en `127.0.0.1:8080`.
+* UFW permite en frontend y backend solo SSH y HTTPS; MySQL solo acepta conexiones desde backend.
+
+=== Validaciones de entrada del lado del cliente y servidor
+
+==== Validacion del lado del cliente/frontend
+
+ASP.NET Core MVC valida formularios mediante modelos y `ModelState`.
+
+Ejemplos implementados:
+
+* `Login`: correo obligatorio, formato de correo y longitud maxima.
+* `RegistroUsuario`: nombre, apellido, correo, contrasena y confirmacion con reglas de longitud, formato y coincidencia.
+* `RegistroUsuarioAdmin`: mismas reglas del registro mas rol obligatorio.
+* `Producto`: titulo, descripcion, precio obligatorio, formato decimal y rango permitido.
+* `Categoria`: nombre obligatorio.
+* `VerificarRegistro`: correo valido y codigo de cinco digitos.
+* `Upload`: archivo obligatorio.
+
+Varias acciones POST sensibles usan `[ValidateAntiForgeryToken]`, por ejemplo login, registro, verificacion, carrito y productos. En el estado actual del codigo no todos los POST del frontend tienen ese atributo, por lo que la proteccion antiforgery no debe documentarse como cobertura total.
+
+==== Validacion del lado del servidor/backend
+
+El backend valida nuevamente todos los datos criticos, porque las validaciones del cliente pueden omitirse.
+
+Controles implementados:
+
+* `requirePlainBody` exige cuerpo JSON como objeto plano.
+* `requireNonEmptyString` valida campos obligatorios y longitud maxima.
+* `normalizeEmail` normaliza correo electronico.
+* `rejectUnsafeMarkup` rechaza `<` y `>` en campos sensibles.
+* `rejectUnknownFields` rechaza campos no permitidos en operaciones especificas.
+* `requirePositiveInteger` valida identificadores numericos.
+* `express-validator` valida productos y categorias.
+* El registro valida correo, contrasena con politica de complejidad y confirmacion.
+* La verificacion de registro valida codigo de cinco digitos, expiracion e intentos.
+* La compra valida lista de articulos, producto existente, cantidad positiva, subtotal y total.
+
+=== Medidas contra vulnerabilidades comunes
+
+==== SQL Injection
+
+Medidas implementadas:
+
+* Uso de Sequelize como ORM para consultas y persistencia.
+* Uso de modelos y asociaciones en lugar de SQL concatenado en la logica principal.
+* Validacion de identificadores con enteros positivos.
+* Rechazo de campos no esperados.
+* Usuario de base de datos no-root.
+* MySQL aislado en una VM y accesible solo desde backend.
+
+==== XSS
+
+Medidas implementadas:
+
+* Rechazo de caracteres `<` y `>` en campos sensibles del backend.
+* DataAnnotations y validaciones de frontend para limitar formatos y longitudes.
+* Razor HTML-encodea por defecto el contenido mostrado en vistas.
+* Cabeceras HTTP en frontend: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y `Content-Security-Policy`.
+* Cabeceras HTTP en backend: `X-Content-Type-Options`, `X-Frame-Options` y `Referrer-Policy`.
+
+==== CSRF
+
+Medidas implementadas:
+
+* Varias acciones POST del frontend usan `[ValidateAntiForgeryToken]`, especialmente autenticacion, registro, carrito y productos.
+* La cookie de autenticacion usa `SameSite=Lax`.
+* La API no autentica con cookie de backend; exige JWT en el encabezado `Authorization`.
+* Las operaciones protegidas del backend requieren JWT valido y rol autorizado.
+
+Alcance real: no se observo un middleware CSRF dedicado para la API Node.js y tampoco una politica antiforgery global para todos los formularios MVC. En este diseno el riesgo se reduce porque la API usa Bearer token en encabezado y CORS con origenes definidos, pero la proteccion antiforgery explicita es parcial en el frontend MVC.
+
+=== Almacenamiento y gestion de contrasenas
+
+==== Estrategias de cifrado y almacenamiento
+
+* Las contrasenas no se almacenan en texto plano.
+* Durante registro publico y registro administrativo, el backend genera hash con `bcrypt.hash(password, 10)`.
+* Durante login, el backend valida la contrasena con `bcrypt.compare`.
+* Los registros pendientes almacenan `passwordhash`, no la contrasena original.
+* El codigo de verificacion se almacena como hash SHA-256 combinado con correo, codigo y secreto de entorno.
+
+==== Politica de contrasenas
+
+La politica implementada exige:
+
+* Contrasena obligatoria.
+* Minimo de 8 caracteres.
+* Al menos una letra mayuscula.
+* Al menos un numero.
+* Al menos un caracter especial.
+* Confirmacion obligatoria de contrasena.
+* Coincidencia entre contrasena y confirmacion.
+* Longitud maxima de 20 caracteres en los formularios del frontend para registro.
+
+==== Implementacion de roles de usuario
+
+* Los roles se almacenan en la tabla `rol`.
+* Los usuarios referencian su rol mediante `rolid`.
+* El registro publico crea cuentas con rol `Usuario`.
+* El registro administrativo permite seleccionar rol desde funciones protegidas para `Administrador`.
+* El backend devuelve el rol como claim del JWT.
+* El frontend guarda el rol como claim de cookie.
+* Backend y frontend aplican autorizacion por rol para separar funciones de Usuario y Administrador.
+
+=== Evidencia en el codigo
+
+[cols="1,2", options="header"]
+|===
+|Control |Ubicacion principal
+
+|JWT y refresh token
+|`backendnode/services/jwttoken.service.js`, `backendnode/services/refreshtoken.service.js`
+
+|Login, registro y verificacion
+|`backendnode/controllers/auth.controller.js`, `frontendnet/Controllers/AuthController.cs`
+
+|Autorizacion por rol en API
+|`backendnode/middlewares/auth.middleware.js`, `backendnode/routes/*.js`
+
+|Cookie, sesion, CSP y HttpClient
+|`frontendnet/Program.cs`, `frontendnet/Middelwares/*.cs`
+
+|Validacion backend
+|`backendnode/services/requestvalidation.service.js`, `backendnode/controllers/*.js`
+
+|Validacion frontend
+|`frontendnet/Models/*.cs`, controladores con `ModelState`
+
+|ORM y migraciones
+|`backendnode/models/*.js`, `backendnode/migrations/*.js`
+
+|Proxy inverso, HTTPS, servicios y firewall
+|`Vagrantfile`, `puppet/manifests/*.pp`
+|===

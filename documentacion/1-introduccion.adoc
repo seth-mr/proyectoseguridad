@@ -1,0 +1,81 @@
+== Introducción
+
+=== Propósito
+
+El propósito de este documento es describir de forma estructurada el sistema, justificar sus decisiones técnicas, documentar los requisitos funcionales y no funcionales con enfoque en seguridad, y establecer trazabilidad entre la construcción del software, su arquitectura, sus pruebas y su estrategia de despliegue seguro.
+
+=== Justificación
+
+El proyecto fue concebido como una aplicación web de comercio electrónico con operaciones sensibles: autenticación de usuarios, registro de nuevas cuentas, manejo de roles, consulta de productos, almacenamiento de archivos asociados a productos y procesamiento de compras mediante un carrito persistido en sesión. Este tipo de sistema maneja datos personales, credenciales, sesiones y eventos de negocio que pueden ser atacados por fuerza bruta, robo de sesión, inyecciones, alteración de montos o abuso de permisos. Por ello, la documentación no solo debe describir funcionalidades, sino también los mecanismos defensivos que reducen el riesgo.
+
+=== Objetivo
+
+==== Objetivo general
+
+Documentar integralmente el proyecto final, con énfasis en la seguridad de la información, para demostrar que el sistema fue analizado, diseñado, construido, probado y desplegado bajo criterios técnicos consistentes con un entorno académico de seguridad informática.
+
+==== Objetivos específicos
+
+* Identificar el alcance funcional del sistema y sus actores principales.
+* Establecer requisitos funcionales y no funcionales con enfoque en seguridad.
+* Describir la arquitectura y los componentes involucrados en autenticación, autorización y compra.
+* Relacionar el código implementado con controles defensivos concretos.
+* Documentar pruebas de seguridad y una estrategia de despliegue seguro.
+* Proponer un marco operativo para respaldos, auditoría y respuesta a incidentes.
+
+=== Metodología
+
+El desarrollo del proyecto siguió una metodología incremental e iterativa, orientada a construir primero las funciones principales del sistema y después fortalecerlas con controles de seguridad, pruebas y despliegue en servidores. Esta metodología permitió avanzar por módulos, validar cada entrega y corregir riesgos detectados durante la construcción.
+
+Las fases aplicadas fueron las siguientes:
+
+* Análisis de requisitos: se identificaron los procesos principales del sistema, los actores, las funciones esperadas y los activos sensibles relacionados con autenticación, registro de cuentas y carrito de compras.
+* Diseño: se definió una arquitectura separada en frontend ASP.NET Core MVC, backend Node.js con API REST y base de datos MySQL. También se definió la separación por roles, el uso de sesiones, JWT, refresh token y bitácora.
+* Construcción: se implementaron los módulos de autenticación, registro, administración, productos, categorías, archivos, carrito y compra, manteniendo separación entre cliente web, API y acceso a datos.
+* Seguridad: se incorporaron controles como validación de entradas, contraseñas con hash, autorización por roles, uso de HTTPS, proxy inverso, usuario no-root para la base de datos, firewall y registro de eventos en bitácora.
+* Pruebas: se realizaron pruebas funcionales y de seguridad sobre endpoints, roles, entradas válidas e inválidas, compra válida, compra inválida, reinicio de servicios y revisión de puertos expuestos.
+* Despliegue: se automatizó el ambiente con Vagrant y Puppet en tres máquinas virtuales separadas: frontend, backend y base de datos. Los servicios se configuraron para iniciar automáticamente y recuperarse ante fallas.
+* Documentación: se registraron los requisitos, diseño, controles de seguridad, pruebas realizadas, resultados y operación del ambiente para sustentar la entrega final del proyecto.
+
+=== Referencias
+
+Las siguientes referencias se utilizaron como apoyo tecnico para tomar decisiones de seguridad, diseno, pruebas y despliegue dentro del proyecto.
+
+[cols="1,3", options="header"]
+|===
+|Referencia |Uso dentro del proyecto
+
+|OWASP Top 10 2021
+|Sirvio como guia para identificar riesgos comunes en aplicaciones web, especialmente fallas de control de acceso, errores criptograficos, inyeccion, configuracion insegura y fallas de integridad. A partir de estos riesgos se justificaron controles como validacion de entradas, autorizacion por roles, HTTPS, cabeceras de seguridad y reduccion de puertos expuestos.
+
+|OWASP ASVS 4.0
+|Se uso como referencia para definir controles verificables de autenticacion, manejo de sesiones, autorizacion, validacion de datos y proteccion de API. Sus criterios se reflejan en el uso de JWT con expiracion, refresh token, cookies HTTP-only, validacion en backend y proteccion de rutas privadas.
+
+|OWASP Threat Dragon
+|Se tomo como referencia para estructurar el modelado de amenazas del sistema. Permitio razonar sobre actores, activos, fronteras de confianza y flujos criticos como inicio de sesion, registro de cuenta y carrito de compras.
+
+|NIST SP 800-61, Computer Security Incident Handling Guide
+|Se uso como apoyo para la parte operativa de seguridad, principalmente en trazabilidad, registro de eventos y respuesta ante incidentes. Esto se relaciona con la bitacora de login, logout, registros, compras validas, compras invalidas y acciones administrativas.
+
+|RFC 7519, JSON Web Token
+|Se uso como base conceptual para el mecanismo de autenticacion del backend mediante JWT. Esta referencia sustenta el uso de claims, firma del token, expiracion y envio del token como credencial de acceso hacia la API REST.
+
+|Documentacion oficial de ASP.NET Core
+|Se consulto para la implementacion del frontend MVC, autenticacion por cookies, autorizacion con atributos, manejo de sesion, configuracion de `HttpClient` y proteccion de vistas privadas.
+
+|Documentacion oficial de Express, Sequelize y MySQL
+|Se uso para construir la API REST, definir rutas y middlewares, acceder a la base de datos mediante modelos, ejecutar migraciones y validar la comunicacion entre backend y MySQL.
+
+|Documentacion oficial de Apache, Vagrant y Puppet
+|Se uso para automatizar el ambiente de despliegue, configurar las tres maquinas virtuales, definir el proxy inverso HTTPS, levantar servicios automaticamente y aplicar reglas de firewall.
+|===
+
+=== Procesos a modelar
+
+Los procesos principales a modelar dentro del sistema son los siguientes:
+
+* Inicio de sesión.
+* Registro de nueva cuenta.
+* Carrito de compras.
+
+Estos tres procesos son críticos porque afectan identidad, autorización, integridad de transacciones y experiencia del usuario final.

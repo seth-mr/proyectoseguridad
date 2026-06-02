@@ -1,0 +1,32 @@
+= Documentación del Proyecto Final
+:doctype: book
+:toc: macro
+:toclevels: 3
+:sectnums:
+:icons: font
+:source-highlighter: highlight.js
+:revnumber: 1.0
+:revdate: 2026-05-18
+:lang: es
+
+include::0. Portada.adoc[]
+
+<<<
+
+toc::[]
+
+include::1-introduccion.adoc[]
+
+include::2-analisis-requisitos.adoc[]
+
+include::3-diseno-seguro.adoc[]
+
+include::4-construccion-segura.adoc[]
+
+include::5-estandar-codificacion.adoc[]
+
+include::6. Pruebas de seguridad.adoc[]
+
+include::7. Estrategia de despliegue seguro.adoc[]
+
+include::8. Conclusiones.adoc[]

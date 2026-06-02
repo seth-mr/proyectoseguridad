@@ -1,0 +1,27 @@
+== Estándar de codificación para C# y Node.js
+
+=== Frontend (C#)
+
+==== Convenciones de nomenclatura
+* **PascalCase:** Utilizar PascalCase para nombres de clases, métodos y propiedades públicas.
+* **camelCase:** Utilizar camelCase para variables locales y parámetros de métodos.
+* **SCREAMING_SNAKE_CASE:** Utilizar SCREAMING_SNAKE_CASE para constantes.
+
+==== Organización del código
+* Dividir el código en proyectos y carpetas según la funcionalidad (por ejemplo, `Controllers`, `Models`, `Services`).
+* Mantener los controladores ligeros, delegando la lógica de negocio a servicios dedicados.
+* Utilizar interfaces para definir contratos entre servicios y controladores.
+
+
+=== Backend (Node.js)
+
+==== Convenciones de nomenclatura
+* **camelCase:** Utilizar camelCase para nombres de variables, funciones y propiedades.
+* **PascalCase:** Utilizar PascalCase para nombres de clases y constructores.
+* **SCREAMING_SNAKE_CASE:** Utilizar SCREAMING_SNAKE_CASE para constantes globales.
+
+==== Organización del código
+* Seguir una estructura modular con carpetas como `controllers`, `services`, `middlewares`, `models` y `routes`.
+* Mantener los archivos pequeños y enfocados en una sola responsabilidad.
+* Utilizar `index.js` en cada carpeta para exportar módulos de forma centralizada.
+

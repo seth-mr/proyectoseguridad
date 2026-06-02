@@ -1,0 +1,432 @@
+== Analisis de requisitos con enfoque en seguridad (ERS)
+
+=== Contexto
+
+El sistema es una aplicacion de comercio electronico desplegada en tres maquinas virtuales de Ubuntu Server:
+
+* `frontendnet`: aplicacion web ASP.NET Core MVC. Presenta la interfaz de usuario, administra la autenticacion por cookie, mantiene la sesion del carrito y consume la API REST.
+* `backendnode`: API REST desarrollada en Node.js con Express y Sequelize. Implementa autenticacion con JWT, refresh token, autorizacion por roles, validacion de entrada, y acceso a datos.
+* `database`: servidor MySQL que almacena usuarios, roles, productos, categorias, archivos, registros pendientes y bitacora.
+
+El acceso de la maquina Windows hacia la aplicacion se realiza por HTTPS mediante Apache como proxy inverso. El frontend se consulta en `https://localhost:8443`, que Vagrant redirige al puerto `443` de la VM `frontendnet`; 
+Apache reenvia internamente hacia ASP.NET Core en `127.0.0.1:8080`. La API se consulta en `https://localhost:3443`, que Vagrant redirige al puerto `443` de la VM `backendnode`; Apache reenvia internamente hacia Node.js en `127.0.0.1:3000`.
+
+La base de datos no se expone directamente a Windows. MySQL escucha en la VM `database` y el firewall permite el puerto `3306/tcp` solo desde `192.168.56.10`, que corresponde a `backendnode`. La aplicacion se conecta a la base de datos con el usuario `LeoySeth`; no opera con el usuario `root`.
+
+=== Impacto
+
+Los procesos de inicio de sesion, registro de cuenta y carrito de compras manipulan activos sensibles del sistema:
+
+* Credenciales de usuarios y administradores.
+* Hashes de contrasenas almacenados en MySQL.
+* Datos personales basicos, como nombre y correo electronico.
+* Tokens de sesion: JWT de acceso y refresh token.
+* Cookie de autenticacion del frontend.
+* Codigos de verificacion de registro y sus hashes.
+* Productos, cantidades, subtotales y total de compra.
+* Registros de bitacora asociados a login, registro, compra y logout.
+
+Una falla de seguridad en estos activos podria permitir
+
+* suplantacion de identidad, uso indebido de cuentas administrativas, registro de cuentas no autorizadas, alteracion del carrito, compra con montos manipulados, perdida de trazabilidad, exposicion de informacion personal y perdida de confianzap por parte del uusario.
+
+
+=== Requisitos funcionales por caso de uso
+
+==== RF-CU01 Inicio de sesion
+
+* RF-CU01-01: El sistema debe permitir que un usuario o administrador inicie sesion con correo electronico y contrasena.
+* RF-CU01-02: El sistema debe rechazar el inicio de sesion cuando el correo o la contrasena sean incorrectos.
+* RF-CU01-03: El sistema debe identificar el rol de la cuenta autenticada para determinar las funciones disponibles.
+* RF-CU01-04: El sistema debe registrar los eventos relevantes de inicio y cierre de sesion.
+
+==== RF-CU02 Registro de nueva cuenta
+
+* RF-CU02-01: El sistema debe permitir que se solicite una cuenta nueva.
+* RF-CU02-02: El sistema debe rechazar solicitudes de registro con campos obligatorios faltantes, formatos no validos o contrasenas que no coincidan.
+* RF-CU02-03: El sistema debe impedir el registro cuando el correo electronico ya pertenezca a una cuenta existente.
+* RF-CU02-04: El sistema debe generar una solicitud de registro pendiente antes de crear la cuenta definitiva.
+* RF-CU02-05: El sistema debe enviar al correo proporcionado un codigo de verificacion para confirmar la solicitud de registro.
+* RF-CU02-06: El sistema debe registrar los eventos relevantes de solicitud y confirmacion de registro.
+
+==== RF-CU03 Carrito de compras
+
+* RF-CU03-01: El sistema debe permitir que un usuario autenticado consulte el catalogo de productos disponibles.
+* RF-CU03-02: El sistema debe permitir que un usuario autenticado agregue productos disponibles al carrito de compras.
+* RF-CU03-03: El sistema debe permitir que el usuario consulte el contenido actual de su carrito.
+* RF-CU03-04: El sistema debe permitir que el usuario modifique la cantidad de un producto agregado al carrito.
+* RF-CU03-05: El sistema debe permitir que el usuario elimine productos del carrito.
+* RF-CU03-06: El sistema debe calcular y mostrar subtotales por producto y total de compra.
+* RF-CU03-07: El sistema debe permitir finalizar la compra cuando el carrito contenga al menos un producto valido.
+* RF-CU03-08: El sistema debe rechazar la compra cuando existan productos inexistentes, cantidades invalidas o totales alterados.
+* RF-CU03-9: El sistema debe registrar la compra valida y limpiar el carrito al finalizar correctamente.
+
+=== Requisitos no funcionales
+
+
+==== Seguridad
+
+* RNF-SEG-01: Todas las comunicaciones expuestas al usuario deben realizarse por HTTPS.
+* RNF-SEG-02: El acceso desde Windows hacia frontend y backend debe pasar por Apache como proxy inverso.
+* RNF-SEG-03: Los servicios internos de aplicacion y base de datos no deben quedar expuestos directamente fuera de las maquinas virtuales que los requieren.
+* RNF-SEG-04: La aplicacion debe conectarse a la base de datos con una cuenta no privilegiada y no con `root`.
+* RNF-SEG-05: Las contrasenas deben almacenarse mediante hash.
+* RNF-SEG-06: Las funciones privadas deben requerir autenticacion y autorizacion por rol.
+* RNF-SEG-07: La sesion debe usar tokens de acceso con expiracion y un mecanismo de renovacion controlada.
+* RNF-SEG-08: Las cookies de autenticacion deben protegerse contra acceso directo desde scripts del navegador.
+* RNF-SEG-09: Las entradas recibidas desde el usuario o desde clientes externos deben validarse antes de procesarse en el front y el back.
+* RNF-SEG-10: El sistema debe rechazar entradas invalidas sin exponer detalles internos de la aplicacion.
+
+==== Desempeno
+
+* RNF-DES-01: Las operaciones principales de inicio de sesion, consulta de catalogo y carrito deben responder en un tiempo aceptable para uso interactivo dentro del ambiente de maquinas virtuales.
+* RNF-DES-02: El sistema debe evitar llamadas innecesarias entre frontend, backend y base de datos durante el flujo de carrito.
+* RNF-DES-03: El sistema debe manejar solicitudes invalidas sin provocar caidas del servicio ni bloqueos prolongados.
+* RNF-DES-04: El sistema debe mantener la comunicacion entre capas limitada a los servicios necesarios.
+
+==== Disponibilidad
+
+* RNF-DIS-01: El ambiente de ejecucion debe poder levantarse mediante un solo proceso de arranque.
+* RNF-DIS-02: Los servicios del frontend, backend, proxy inverso y base de datos deben iniciar automaticamente al encender sus maquinas virtuales.
+* RNF-DIS-03: El backend debe reiniciarse automaticamente si el proceso de Node.js falla.
+* RNF-DIS-04: El frontend debe mantenerse disponible como servicio del sistema operativo y volver a iniciar si el servicio se detiene.
+* RNF-DIS-05: El proxy inverso debe mantenerse disponible como servicio del sistema operativo en las maquinas de frontend y backend.
+
+=== Reglas de negocio
+
+* RN-01: Solo existen dos roles: `Usuario` y `Administrador`. (visitante es interpretado como un usuario aun no autenticado)
+* RN-02: El registro publico siempre crea cuentas con rol `Usuario`.
+* RN-03: El registro de cuentas con rol seleccionado corresponde unicamente a un flujo de 'Adminsitrador'.
+* RN-04: El correo electronico debe ser unico para cada usuario.
+* RN-05: La contrasena y la confirmacion deben coincidir para solicitar un registro.
+* RN-06: La contrasena debe cumplir una longitud minima de ocho caracteres e incluir al menos una mayuscula, un numero y un caracter especial.
+* RN-07: El codigo de verificacion de registro debe contener cinco digitos y contar con expiracion.
+* RN-08: Solo administradores pueden administrar productos, categorias, archivos, usuarios y consultar bitacora.
+* RN-09: Una compra debe incluir al menos un producto.
+* RN-10: Cada articulo de compra debe tener producto existente y cantidad mayor a cero.
+* RN-11: El subtotal de cada articulo debe coincidir con precio por cantidad calculado en backend.
+* RN-12: El total de compra debe coincidir con la suma de subtotales calculada en backend.
+* RN-13: Una compra valida se registra en bitacora y limpia el carrito.
+* RN-14: Una compra invalida debe rechazarse y registrarse como evento de compra invalida.
+
+=== Riesgos de seguridad identificados
+
+[cols="1,2,2", options="header"]
+|===
+|Riesgo |Impacto |Control implementado o tratamiento
+
+|Credenciales comprometidas
+|Acceso no autorizado a cuentas de usuario o administrador.
+|Hashes de contrasena con `bcrypt`, validacion de login en backend, respuestas `401` ante credenciales invalidas y uso de HTTPS.
+
+|Robo o uso indebido de JWT
+|Consumo no autorizado de endpoints protegidos.
+|JWT firmado, expiracion configurada, envio como `Bearer token`, autorizacion por roles y renovacion mediante refresh token.
+
+|Refresh token reutilizado
+|Renovacion indebida de sesion.
+|Rotacion y revocacion en memoria del proceso Node.js.
+
+|Manipulacion del carrito o total de compra
+|Registro de compras con montos incorrectos.
+|El backend recalcula subtotales y total con datos de base de datos antes de aceptar la compra.
+
+|Inyeccion o payload malformado
+|Errores de servidor, alteracion de consultas o entrada peligrosa.
+|Validaciones en frontend, `express-validator`, validadores propios, rechazo de cuerpos no JSON validos, campos desconocidos y caracteres peligrosos.
+
+|Acceso directo a servicios internos
+|Exposicion de Node.js, ASP.NET Core o MySQL fuera del flujo previsto.
+|Apache como proxy inverso, servicios internos en `127.0.0.1`, firewall UFW y MySQL permitido solo desde `backendnode`.
+
+|Uso de usuario privilegiado de base de datos
+|Mayor impacto ante compromiso de la aplicacion.
+|La aplicacion usa el usuario `LeoySeth` sobre la base `mercadolibrenode`; no usa `root` para operar.
+
+|Perdida de trazabilidad
+|Dificultad para auditar acciones relevantes.
+|Bitacora de login, registro, logout, cambios administrativos y compras validas o invalidas.
+
+|Caida de procesos de aplicacion
+|Indisponibilidad del frontend o backend.
+|Backend gestionado por PM2 y systemd; frontend y Apache gestionados por systemd; arranque automatico al encender VMs.
+
+|Certificado autofirmado
+|Advertencias del navegador y necesidad de confiar manualmente en el certificado.
+|Uso de HTTPS con OpenSSL para cifrar trafico en el entorno de proyecto.
+|===
+
+=== Casos de uso
+
+Los casos de uso siguientes describen los tres procesos principales del sistema: inicio de sesion, registro de nueva cuenta y carrito de compras. La redaccion se alinea con los controladores, rutas y validaciones implementadas en el frontend ASP.NET Core MVC y en la API Node.js.
+
+==== CU-001 Inicio de sesion
+
+===== Identificacion
+
+* Nombre: Inicio de sesion.
+* ID: CU-001.
+
+===== Descripcion
+
+Permite que un usuario o administrador autentique su cuenta mediante correo electronico y contrasena. Si las credenciales son correctas, el sistema establece una sesion en el frontend y permite consumir la API usando JWT.
+
+===== Actores
+
+* Visitante.
+* Usuario.
+* Administrador.
+* Sistema de autenticacion.
+
+===== Precondiciones
+
+* La cuenta debe existir en la base de datos.
+* La cuenta debe tener un rol asociado: `Usuario` o `Administrador`.
+* El frontend, backend y base de datos deben estar disponibles.
+
+===== Flujo principal
+
+1. El visitante abre el formulario de inicio de sesion.
+2. El visitante captura correo electronico y contrasena.
+3. El frontend valida el modelo del formulario.
+4. El frontend envia las credenciales a `POST /api/auth`.
+5. El backend valida que la solicitud tenga cuerpo valido, correo y contrasena.
+6. El backend busca el usuario por correo electronico.
+7. El backend compara la contrasena recibida contra el hash almacenado.
+8. El backend genera un JWT y un refresh token.
+9. El backend registra el evento `usuario.login` en bitacora.
+10. El frontend guarda identidad, rol, JWT y refresh token dentro de la cookie de autenticacion.
+11. El sistema redirige al usuario segun su rol.
+
+===== Flujos alternos
+
+* A1. Credenciales incorrectas:
+  1. El backend no encuentra el correo o la contrasena no coincide con el hash.
+  2. El backend responde `401`.
+  3. El frontend muestra un mensaje de error y permite intentar nuevamente.
+
+* A2. Datos incompletos o invalidos:
+  1. El frontend detecta campos obligatorios faltantes o correo con formato invalido.
+  2. El frontend muestra errores de validacion sin completar el inicio de sesion.
+  3. Si una solicitud invalida llega al backend, la API responde `400`.
+
+* A3. Inicio de sesion como administrador:
+  1. El backend autentica la cuenta y devuelve rol `Administrador`.
+  2. El frontend crea la cookie de autenticacion.
+  3. El sistema redirige a las funciones administrativas.
+
+* A4. Inicio de sesion como usuario:
+  1. El backend autentica la cuenta y devuelve rol `Usuario`.
+  2. El frontend crea la cookie de autenticacion.
+  3. El sistema redirige al area general del usuario.
+
+===== Flujos de excepcion
+
+* E1. Error de comunicacion con la API o base de datos:
+  1. El frontend no puede completar la solicitud de autenticacion.
+  2. El sistema muestra un error y no crea sesion.
+
+* E2. Token o configuracion de autenticacion no disponible:
+  1. El backend no puede generar o firmar el token.
+  2. La solicitud falla y no se crea sesion en el frontend.
+
+===== Postcondiciones
+
+* Si el flujo es exitoso, existe una cookie de autenticacion en el frontend con identidad, rol, JWT y refresh token.
+* Si el flujo es exitoso, el evento de login queda registrado en bitacora.
+* Si el flujo falla, no se establece una sesion autenticada.
+
+==== CU-002 Registro de nueva cuenta
+
+===== Identificacion
+
+* Nombre: Registro de nueva cuenta.
+* ID: CU-002.
+
+===== Descripcion
+
+Permite que un visitante solicite una cuenta nueva de tipo `Usuario`. El registro se confirma mediante un codigo de cinco digitos enviado por correo electronico antes de crear la cuenta definitiva.
+
+===== Actores
+
+* Visitante.
+* Sistema de correo.
+* Sistema de autenticacion.
+
+===== Precondiciones
+
+* El visitante no debe tener una cuenta registrada con el mismo correo.
+* Debe existir el rol `Usuario` configurado.
+* El servicio de correo debe estar disponible para enviar el codigo de verificacion.
+
+===== Flujo principal
+
+1. El visitante abre el formulario de registro.
+2. El visitante captura nombre, apellido, correo electronico, contrasena y confirmacion de contrasena.
+3. El frontend valida campos obligatorios, longitudes, formato de correo y coincidencia de contrasenas.
+4. El frontend envia la solicitud a `POST /api/auth/registro`.
+5. El backend valida el cuerpo recibido, normaliza el correo y rechaza caracteres no permitidos.
+6. El backend verifica que el correo no exista como usuario registrado.
+7. El backend genera un codigo de verificacion de cinco digitos.
+8. El backend guarda o actualiza un registro pendiente con hash de contrasena, hash del codigo, expiracion, limite de reenvio e intentos.
+9. El sistema envia el codigo de verificacion al correo proporcionado.
+10. El backend registra el evento `usuario.registro.solicitar`.
+11. El visitante captura el codigo recibido.
+12. El frontend envia la verificacion a `POST /api/auth/registro/verificar`.
+13. El backend valida correo, codigo, expiracion, intentos y coincidencia del hash.
+14. El backend crea la cuenta definitiva con rol `Usuario`.
+15. El backend elimina el registro pendiente.
+16. El backend registra el evento `usuario.registro.verificar`.
+17. El frontend informa que la cuenta fue creada y permite iniciar sesion.
+
+===== Flujos alternos
+
+* A1. Datos invalidos en el formulario:
+  1. El frontend detecta campos faltantes, correo invalido, longitudes no permitidas o contrasenas distintas.
+  2. El sistema muestra errores de validacion y no envia una solicitud valida.
+  3. Si los datos invalidos llegan al backend, la API responde `400`.
+
+* A2. Correo ya registrado:
+  1. El backend detecta que el correo ya pertenece a una cuenta existente.
+  2. El backend responde `409`.
+  3. El frontend muestra el error al visitante.
+
+* A3. Solicitud repetida antes del tiempo de reenvio:
+  1. El visitante intenta solicitar otro codigo antes del tiempo permitido.
+  2. El backend responde `429`.
+  3. El sistema solicita esperar antes de reenviar.
+
+* A4. Codigo incorrecto:
+  1. El visitante introduce un codigo que no coincide.
+  2. El backend incrementa el contador de intentos.
+  3. El backend responde `400`.
+  4. El frontend muestra el error.
+
+* A5. Codigo expirado:
+  1. El visitante intenta verificar un codigo vencido.
+  2. El backend elimina el registro pendiente.
+  3. El backend responde `410`.
+
+* A6. Intentos excedidos:
+  1. El visitante supera el numero maximo de intentos.
+  2. El backend elimina el registro pendiente.
+  3. El backend responde `429`.
+
+* A7. Registro pendiente inexistente:
+  1. El visitante intenta verificar un correo sin solicitud pendiente.
+  2. El backend responde `404`.
+
+===== Flujos de excepcion
+
+* E1. Falla el envio de correo:
+  1. El backend no puede enviar el codigo de verificacion.
+  2. El backend revierte o elimina el registro pendiente creado para no dejar una solicitud inconsistente.
+  3. La cuenta definitiva no se crea.
+
+* E2. Error de base de datos:
+  1. El backend no puede guardar el registro pendiente o crear el usuario definitivo.
+  2. La solicitud falla y el visitante debe intentar nuevamente cuando el servicio este disponible.
+
+===== Postcondiciones
+
+* Si el flujo es exitoso, existe una cuenta nueva con rol `Usuario`.
+* La contrasena queda almacenada como hash.
+* El registro pendiente queda eliminado.
+* Los eventos de solicitud y verificacion quedan registrados en bitacora.
+
+==== CU-003 Carrito de compras
+
+===== Identificacion
+
+* Nombre: Carrito de compras.
+* ID: CU-003.
+
+===== Descripcion
+
+Permite que un usuario autenticado consulte productos, agregue articulos al carrito, modifique cantidades, elimine productos y finalice una compra. El carrito se mantiene en la sesion del frontend asociada al correo del usuario.
+
+===== Actores
+
+* Usuario.
+* Frontend MVC.
+* API de productos.
+* API de bitacora.
+
+===== Precondiciones
+
+* El actor debe estar autenticado con rol `Usuario`.
+* Deben existir productos consultables en el catalogo.
+* El frontend debe poder comunicarse con la API.
+
+===== Flujo principal
+
+1. El usuario consulta el catalogo de productos.
+2. El frontend solicita productos a la API usando el JWT del usuario.
+3. El usuario selecciona un producto y lo agrega al carrito.
+4. El frontend consulta el producto por id para confirmar que existe.
+5. El frontend agrega el producto a la sesion del carrito o incrementa su cantidad.
+6. El usuario abre el carrito.
+7. El frontend reconstruye el carrito consultando los productos actuales en la API.
+8. El frontend calcula subtotales por producto y total de compra.
+9. El usuario confirma la compra.
+10. El frontend envia articulos, cantidades, subtotales y total a `POST /api/bitacora/compra`.
+11. El backend valida estructura, producto, cantidad, subtotal y total.
+12. El backend registra el evento `usuario.compra`.
+13. El backend responde `204`.
+14. El frontend limpia la sesion del carrito y muestra confirmacion.
+
+===== Flujos alternos
+
+* A1. Modificar cantidad:
+  1. El usuario cambia la cantidad de un producto del carrito.
+  2. El frontend valida que la cantidad sea mayor a cero.
+  3. El frontend normaliza la cantidad dentro del limite permitido por la vista.
+  4. El carrito se actualiza en sesion.
+
+* A2. Cantidad menor o igual a cero:
+  1. El usuario envia una cantidad menor o igual a cero.
+  2. El frontend elimina el producto del carrito.
+
+* A3. Eliminar producto:
+  1. El usuario solicita eliminar un producto.
+  2. El frontend elimina el producto de la sesion del carrito.
+  3. El sistema muestra el carrito actualizado.
+
+* A4. Producto eliminado o no encontrado durante la reconstruccion del carrito:
+  1. El frontend intenta obtener un producto guardado en sesion.
+  2. La API no devuelve el producto.
+  3. El frontend omite ese producto y actualiza la sesion del carrito.
+
+* A5. Carrito vacio:
+  1. El usuario intenta comprar sin productos en el carrito.
+  2. El frontend muestra que el carrito esta vacio.
+  3. No se envia la compra a la API.
+
+* A6. Compra invalida detectada por backend:
+  1. El backend detecta total invalido, lista vacia, producto inexistente, cantidad invalida, subtotal alterado o total alterado.
+  2. El backend rechaza la compra con `400` o `404`, segun corresponda.
+  3. El backend registra `usuario.compra_invalida` en bitacora.
+  4. El frontend muestra el mensaje de error.
+
+===== Flujos de excepcion
+
+* E1. Usuario no autenticado o rol no autorizado:
+  1. El usuario intenta operar el carrito sin una sesion valida o sin rol `Usuario`.
+  2. El frontend o backend bloquean el acceso.
+  3. El sistema redirige a inicio de sesion o muestra acceso denegado.
+
+* E2. JWT expirado:
+  1. La API responde `401` a una solicitud protegida.
+  2. El frontend intenta renovar el JWT con el refresh token.
+  3. Si la renovacion es exitosa, repite la solicitud.
+  4. Si la renovacion falla, se cierra la sesion.
+
+* E3. Error de comunicacion con la API:
+  1. El frontend no puede consultar productos o registrar la compra.
+  2. El sistema muestra un mensaje de error y conserva el carrito en sesion mientras la sesion siga vigente.
+
+===== Postcondiciones
+
+* Si la compra es valida, se registra `usuario.compra` en bitacora y el carrito se limpia.
+* Si la compra es invalida y llega al backend, se registra `usuario.compra_invalida` en bitacora.
+* Las operaciones de agregar, modificar o eliminar productos modifican la sesion del carrito, pero no generan eventos de bitacora por si mismas.

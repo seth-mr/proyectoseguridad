@@ -1,0 +1,541 @@
+== Diseño arquitectónico seguro
+
+=== Vista de casos de uso (Diagrama de CU)
+
+
+Actores:
+
+* Usuario no autenticado.
+* Usuario.
+* Administrador.
+* Sistema de correo (envío de código de verificación).
+
+==== Diagrama de casos de uso: Usuario no autenticad
+
+[plantuml, cu-usuario-no-autenticado, png]
+----
+@startuml
+left to right direction
+actor "Usuario no autenticado" as UsuarioNoAuth
+actor "Sistema de correo" as Correo
+
+rectangle "Sistema de compras" {
+  (Iniciar sesión) as UCLogin
+  (Registrarse) as UCRegistro
+  (Verificar cuenta con código) as UCVerificar
+}
+
+UsuarioNoAuth --> UCLogin
+UsuarioNoAuth --> UCRegistro
+UsuarioNoAuth --> UCVerificar
+Correo --> UCRegistro : envia codigo
+
+@enduml
+----
+
+==== Diagrama de casos de uso: Usuario autenticado
+
+[plantuml, cu-usuario-autenticado, png]
+----
+@startuml
+left to right direction
+actor Usuario
+
+rectangle "Módulo de compra" {
+  (Explorar catálogo) as UCCatalogo
+  (Buscar productos) as UCBuscar
+  (Consultar detalle de producto) as UCProducto
+  (Gestionar carrito) as UCGestionCarrito
+  (Ver carrito) as UCVerCarrito
+  (Agregar producto al carrito) as UCAgregarCarrito
+  (Actualizar cantidad de producto) as UCActualizarCarrito
+  (Eliminar producto del carrito) as UCEliminarCarrito
+  (Finalizar compra) as UCComprar
+  (Cerrar sesión) as UCLogout
+}
+
+Usuario --> UCCatalogo
+Usuario --> UCBuscar
+Usuario --> UCProducto
+Usuario --> UCGestionCarrito
+Usuario --> UCComprar
+Usuario --> UCLogout
+
+UCGestionCarrito ..> UCVerCarrito : <<include>>
+UCGestionCarrito ..> UCAgregarCarrito : <<include>>
+UCGestionCarrito ..> UCActualizarCarrito : <<include>>
+UCGestionCarrito ..> UCEliminarCarrito : <<include>>
+@enduml
+----
+
+==== Diagrama de casos de uso: Administrador
+
+[plantuml, cu-administrador, png]
+----
+@startuml
+left to right direction
+actor Administrador
+
+rectangle "Módulo administrativo" {
+  (Gestionar usuarios) as UCGestionUsuarios
+  (Consultar usuarios) as UCGetUsuarios
+  (Crear usuario) as UCCrearUsuario
+  (Editar usuario) as UCEditarUsuario
+  (Eliminar usuario) as UCEliminarUsuario
+  (Consultar roles) as UCGetRoles
+
+  (Gestionar categorías) as UCGestionCategorias
+  (Consultar categorías) as UCGetCategorias
+  (Crear categoría) as UCCrearCategoria
+  (Editar categoría) as UCEditarCategoria
+  (Eliminar categoría) as UCEliminarCategoria
+
+  (Gestionar productos) as UCGestionProductos
+  (Consultar catálogo) as UCCatalogo
+  (Consultar detalle de producto) as UCProducto
+  (Buscar productos) as UCBuscar
+  (Crear producto) as UCCrearProducto
+  (Editar producto) as UCEditarProducto
+  (Eliminar producto) as UCEliminarProducto
+  (Asignar categoría a producto) as UCAsignaCategoria
+  (Remover categoría de producto) as UCRemueveCategoria
+
+  (Gestionar archivos de producto) as UCGestionArchivos
+  (Consultar bitácora) as UCGetBitacora
+  (Cerrar sesión) as UCLogout
+}
+
+Administrador --> UCGestionUsuarios
+Administrador --> UCGestionCategorias
+Administrador --> UCGestionProductos
+Administrador --> UCGestionArchivos
+Administrador --> UCGetBitacora
+Administrador --> UCLogout
+
+UCGestionUsuarios ..> UCGetUsuarios : <<include>>
+UCGestionUsuarios ..> UCCrearUsuario : <<include>>
+UCGestionUsuarios ..> UCEditarUsuario : <<include>>
+UCGestionUsuarios ..> UCEliminarUsuario : <<include>>
+UCGestionUsuarios ..> UCGetRoles : <<include>>
+
+UCGestionCategorias ..> UCGetCategorias : <<include>>
+UCGestionCategorias ..> UCCrearCategoria : <<include>>
+UCGestionCategorias ..> UCEditarCategoria : <<include>>
+UCGestionCategorias ..> UCEliminarCategoria : <<include>>
+
+UCGestionProductos ..> UCCatalogo : <<include>>
+UCGestionProductos ..> UCProducto : <<include>>
+UCGestionProductos ..> UCBuscar : <<include>>
+UCGestionProductos ..> UCCrearProducto : <<include>>
+UCGestionProductos ..> UCEditarProducto : <<include>>
+UCGestionProductos ..> UCEliminarProducto : <<include>>
+UCGestionProductos ..> UCAsignaCategoria : <<include>>
+UCGestionProductos ..> UCRemueveCategoria : <<include>>
+@enduml
+----
+
+
+=== Vista lógica (Diagrama de clases)
+
+
+[plantuml, clases-logico, png]
+----
+@startuml
+hide circle
+
+class Rol {
+  +id: string
+  +nombre: string
+}
+
+class Usuario {
+  +id: string
+  +email: string
+  +passwordhash: string
+  +nombre: string
+  +protegido: bool
+  +rolid: string
+}
+
+class RegistroPendiente {
+  +id: string
+  +email: string
+  +nombre: string
+  +rol: string
+  +passwordhash: string
+  +codigohash: string
+  +expiracion: date
+  +reenviodisponible: date
+  +intentos: int
+}
+
+class Categoria {
+  +id: int
+  +nombre: string
+  +protegida: bool
+}
+
+class Producto {
+  +id: int
+  +titulo: string
+  +descripcion: text
+  +precio: decimal
+  +archivoid: int?
+}
+
+class Archivo {
+  +id: int
+  +mime: string
+  +nombre: string
+  +size: int
+  +indb: bool
+  +datos: blob?
+}
+
+class Bitacora {
+  +id: int
+  +accion: string
+  +elementoid: string?
+  +ip: string
+  +usuario: string
+  +fecha: date
+}
+
+Rol "1" -- "0..*" Usuario : asigna
+Usuario "0..1" ..> RegistroPendiente : se crea desde
+Producto "0..*" -- "0..*" Categoria : categoriaproducto
+Archivo "1" -- "0..*" Producto : recurso
+Usuario ..> Bitacora : genera eventos
+@enduml
+----
+
+=== Vista de implementación (Diagrama de componentes)
+
+[plantuml, componentes-implementacion, png]
+----
+@startuml
+skinparam componentStyle rectangle
+
+package "Frontend .NET" {
+  [Controladores MVC]
+  [Servicios HttpClient]
+  [Cookie Authentication]
+  [Sesión de carrito]
+}
+
+package "Backend Node.js" {
+  [Rutas Express]
+  [Controladores]
+  [Middlewares]
+  [Servicios JWT y Refresh]
+  [Servicio de validación]
+  [Servicio de correo]
+  [Bitácora middleware]
+  [Sequelize ORM]
+  [Manejo de archivos]
+}
+
+database "MySQL" as DB
+collections "uploads/" as UP
+
+[Controladores MVC] --> [Servicios HttpClient]
+[Controladores MVC] --> [Cookie Authentication]
+[Controladores MVC] --> [Sesión de carrito]
+[Servicios HttpClient] --> [Rutas Express]
+
+[Rutas Express] --> [Middlewares]
+[Rutas Express] --> [Controladores]
+[Controladores] --> [Servicio de validación]
+[Controladores] --> [Servicios JWT y Refresh]
+[Controladores] --> [Servicio de correo]
+[Controladores] --> [Sequelize ORM]
+[Controladores] --> [Manejo de archivos]
+[Controladores] --> [Bitácora middleware]
+[Bitácora middleware] --> [Sequelize ORM]
+
+[Sequelize ORM] --> DB
+[Manejo de archivos] --> DB
+[Manejo de archivos] --> UP
+@enduml
+----
+
+=== Vista de procesos (Diagramas de secuencia)
+
+==== Inicio de sesión
+
+[plantuml, secuencia-login, png]
+----
+@startuml
+actor Usuario
+participant "Frontend MVC" as FE
+participant "API Auth" as BE
+participant "MySQL" as DB
+
+Usuario -> FE: Enviar correo y contraseña
+FE -> BE: POST /api/auth
+BE -> DB: Buscar usuario por email
+DB --> BE: Usuario + rol + hash
+BE -> BE: bcrypt.compare
+BE -> BE: Generar JWT + refresh token
+BE --> FE: 200 + tokens + rol
+FE -> FE: Guardar claims en cookie
+FE --> Usuario: Sesión iniciada
+@enduml
+----
+
+==== Registro con verificación
+
+[plantuml, secuencia-registro-verificacion, png]
+----
+@startuml
+actor "Usuario no autenticado" as UsuarioNoAuth
+participant "Frontend MVC" as FE
+participant "API Auth" as BE
+participant "SMTP" as SMTP
+participant "MySQL" as DB
+
+UsuarioNoAuth -> FE: Completar registro
+FE -> BE: POST /api/auth/registro
+BE -> BE: Validar campos
+BE -> DB: Crear/actualizar registroPendiente
+BE -> SMTP: Enviar código
+SMTP --> UsuarioNoAuth: Correo
+
+UsuarioNoAuth -> FE: Ingresar código
+FE -> BE: POST /api/auth/registro/verificar
+BE -> DB: Validar hash, expiración e intentos
+BE -> DB: Crear usuario definitivo
+BE -> DB: Eliminar registro pendiente
+BE --> FE: 201 Cuenta creada
+@enduml
+----
+
+==== Compra de carrito con validación.
+
+[plantuml, secuencia-compra-validacion, png]
+----
+@startuml
+actor Usuario
+participant "Frontend Carrito" as FE
+participant "API Bitácora" as BE
+participant "MySQL" as DB
+
+Usuario -> FE: Confirmar compra
+FE -> FE: Calcular subtotales y total
+FE -> BE: POST /api/bitacora/compra
+BE -> BE: Validar estructura de artículos
+loop Por cada artículo
+  BE -> DB: Obtener producto y precio
+  DB --> BE: Datos de producto
+  BE -> BE: Recalcular subtotal
+end
+BE -> BE: Validar total recibido
+alt Total válido
+  BE -> DB: Guardar evento usuario.compra
+  BE --> FE: 204
+  FE -> FE: Vaciar sesión de carrito
+else Total inválido
+  BE -> DB: Guardar evento usuario.compra_invalida
+  BE --> FE: 400 o 404
+end
+@enduml
+----
+
+==== Autorización por rol
+
+[plantuml, secuencia-autorizacion-rol, png]
+----
+@startuml
+actor Actor
+participant "Frontend MVC" as FE
+participant "Cookie Authentication" as Cookie
+participant "HttpClient\nEnviaBearerDelegatingHandler" as HTTP
+participant "API Express" as API
+participant "Middleware Authorize" as AUTH
+participant "Controlador protegido" as CTRL
+
+Actor -> FE: Solicitar vista o acción privada
+FE -> Cookie: Validar cookie de autenticación
+alt Cookie inválida o ausente
+  Cookie --> FE: Sin identidad autenticada
+  FE --> Actor: Redirigir a login o denegar acceso
+else Cookie válida
+  Cookie --> FE: Identidad, rol, JWT y refresh token
+  FE -> HTTP: Consumir endpoint protegido
+  HTTP -> API: Authorization: Bearer JWT
+  API -> AUTH: Verificar token y rol requerido
+  alt Token inválido, expirado o rol no autorizado
+    AUTH --> API: 401 Acceso denegado
+    API --> FE: 401
+    FE --> Actor: Access denied, logout o reintento con refresh token
+  else Token y rol válidos
+    AUTH -> CTRL: Continuar solicitud
+    CTRL --> FE: Respuesta autorizada
+    FE --> Actor: Mostrar recurso solicitado
+  end
+end
+@enduml
+----
+
+==== Validación de entradas
+
+[plantuml, secuencia-validacion-entradas, png]
+----
+@startuml
+actor Actor
+participant "Frontend MVC" as FE
+participant "ModelState\nDataAnnotations" as MODEL
+participant "API Express" as API
+participant "Validadores backend\nexpress-validator / requestvalidation" as VAL
+participant "Controlador" as CTRL
+participant "MySQL" as DB
+
+Actor -> FE: Enviar formulario o acción
+FE -> MODEL: Validar campos del modelo
+alt Modelo inválido en frontend
+  MODEL --> FE: Errores de validación
+  FE --> Actor: Mostrar errores sin llamar a la API
+else Modelo válido
+  FE -> API: Enviar JSON o multipart
+  API -> VAL: Validar tipo, campos obligatorios,\nlongitudes, formato y campos desconocidos
+  alt Entrada inválida
+    VAL --> API: Error 400, 404, 409 o 429 según caso
+    API --> FE: Respuesta de rechazo
+    FE --> Actor: Mostrar mensaje de error
+  else Entrada válida
+    VAL -> CTRL: Continuar operación
+    CTRL -> DB: Consultar o persistir datos
+    DB --> CTRL: Resultado
+    CTRL --> FE: 200, 201 o 204
+    FE --> Actor: Confirmar operación
+  end
+end
+@enduml
+----
+
+=== Vista de despliegue (Diagrama de despliegue)
+
+
+[plantuml, despliegue-vms, png]
+----
+@startuml
+node "VM frontendnet\n192.168.56.11" {
+  node "Apache TLS :443" as AFE
+  node "frontendnet.service\nASP.NET Core 127.0.0.1:8080" as FESRV
+}
+
+node "VM backendnode\n192.168.56.10" {
+  node "Apache TLS :443" as ABE
+  node "pm2-vagrant\nNode.js 127.0.0.1:3000" as BESRV
+}
+
+node "VM database\n192.168.56.12" {
+  database "MySQL :3306" as DB
+}
+
+cloud "Host local" as HOST
+HOST --> AFE : 8443 -> 443
+HOST --> ABE : 3443 -> 443
+
+AFE --> FESRV : ProxyPass interno
+FESRV --> ABE : HTTPS URLWebAPI
+ABE --> BESRV : ProxyPass interno
+BESRV --> DB : SQL
+@enduml
+----
+
+=== Modelo de amenazas
+
+El modelado de amenazas se documenta como entregable independiente anexado en esta entrega.
+
+
+=== Modelo de datos (ER y modelo relacional)
+
+[plantuml, modelo-datos-er, png]
+----
+@startuml
+entity rol {
+  *id: string
+  --
+  nombre: string
+}
+
+entity usuario {
+  *id: string
+  --
+  email: string
+  passwordhash: string
+  nombre: string
+  protegido: bool
+  rolid: string
+}
+
+entity registroPendiente {
+  *id: string
+  --
+  email: string
+  nombre: string
+  rol: string
+  passwordhash: string
+  codigohash: string
+  expiracion: datetime
+  reenviodisponible: datetime
+  intentos: int
+}
+
+entity categoria {
+  *id: int
+  --
+  nombre: string
+  protegida: bool
+}
+
+entity producto {
+  *id: int
+  --
+  titulo: string
+  descripcion: text
+  precio: decimal(10,2)
+  archivoid: int?
+}
+
+entity archivo {
+  *id: int
+  --
+  mime: string
+  nombre: string
+  size: int
+  indb: bool
+  datos: blob?
+}
+
+entity categoriaproducto {
+  *categoriaId: int
+  *productoId: int
+}
+
+entity bitacora {
+  *id: int
+  --
+  accion: string
+  elementoid: string?
+  ip: string
+  usuario: string
+  fecha: datetime
+}
+
+rol ||--o{ usuario
+archivo ||--o{ producto
+categoria ||--o{ categoriaproducto
+producto ||--o{ categoriaproducto
+@enduml
+----
+
+=== Decisiones de diseño con impacto en seguridad
+
+* Segmentación en tres nodos para reducir acoplamiento y exposición directa.
+* Exposición HTTPS en frontend y backend con Apache y certificados locales.
+* Autorización por rol en rutas de API para separar privilegios de Usuario y Administrador.
+* Validación de entrada en backend antes de persistencia y operaciones críticas.
+* Bitácora para trazabilidad de eventos de autenticación, administración y compra.
+

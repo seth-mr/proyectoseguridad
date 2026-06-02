@@ -1,0 +1,98 @@
+== Pruebas de seguridad
+
+=== 1. SonarQube
+
+Para el análisis estático se desplegó SonarQube de forma local y se ejecutó el análisis sobre el código del proyecto. El objetivo fue revisar calidad, mantenibilidad, seguridad y posibles problemas detectables sin ejecutar la aplicación.
+
+El resultado general no aparece aprobado debido a que el proyecto no cuenta con evidencia de cobertura de pruebas de código dentro de SonarQube. Esto no significa que la aplicación no funcione; significa que SonarQube no recibió métricas de pruebas unitarias/cobertura suficientes para aprobar el criterio de seguridad en donde puede apreciarse que contamos con 0 brechas de seguridad.
+
+Evidencia del análisis general:
+
+image::evidencia-sonarqube/analisis general.png[Análisis general en SonarQube, width=1000]
+
+Evidencia del criterio de calidad:
+
+image::evidencia-sonarqube/calidad review.png[Quality gate de SonarQube, width=1000]
+
+=== 2. Nmap
+
+Los escaneos Nmap se usaron para verificar que las máquinas virtuales solo expongan los puertos necesarios para el funcionamiento del proyecto.
+
+=== Backend
+
+En `backendnode` deben estar disponibles:
+
+* `22/tcp`: acceso SSH de administración de la máquina virtual.
+* `443/tcp`: Apache HTTPS como reverse proxy hacia la API Node.js.
+
+El puerto interno de Node.js no debe exponerse directamente, porque la API se publica mediante Apache y HTTPS. Esto reduce la superficie de ataque: el cliente entra por `443/tcp` y Node queda detrás del proxy.
+
+image::evidencia-nmap/backend-nmap.png[Escaneo Nmap backendnode, width=1000]
+
+=== Frontend
+
+En `frontendnet` deben estar disponibles:
+
+* `22/tcp`: acceso SSH de administración de la máquina virtual.
+* `443/tcp`: Apache HTTPS como reverse proxy hacia ASP.NET Core.
+
+El puerto interno del frontend no debe quedar expuesto directamente. El acceso normal al sitio se realiza por HTTPS mediante Apache.
+
+image::evidencia-nmap/frontend-nmap.png[Escaneo Nmap frontendnet, width=1000]
+
+=== Base de datos
+
+En `database` el puerto importante es:
+
+* `3306/tcp`: MySQL, necesario únicamente para que `backendnode` se conecte a la base de datos.
+
+Este puerto no debe quedar abierto para cualquier máquina. En el proyecto, MySQL está permitido solo desde el backend, porque el frontend y el host Windows no deben conectarse directamente a la base de datos.
+
+image::evidencia-nmap/bd-nmap.png[Escaneo Nmap database, width=1000]
+
+=== Host local
+
+El escaneo local permite verificar los puertos publicados hacia Windows por Vagrant, principalmente los accesos HTTPS al frontend y backend.
+
+* `8443`: acceso HTTPS al frontend.
+* `3443`: acceso HTTPS al backend.
+
+Estos puertos son seguros dentro del alcance del proyecto porque no exponen directamente Node.js, ASP.NET Core ni MySQL; exponen Apache como reverse proxy con HTTPS.
+
+image::evidencia-nmap/local-nmap.png[Escaneo Nmap desde host local, width=1000]
+
+=== 3. Scripts de pruebas
+
+Los scripts se encuentran en:
+
+`C:\Proyecto Seguridad\scripts pruebas`
+
+=== `api-endpoint-tests.ps1`
+
+Prueba endpoints principales de la API: login, refresh token, roles, CRUD, usuarios, archivos, productos, categorías y bitácora.
+
+image::evidencia-pruebas/api-endpoint-tests.png[Resultado api-endpoint-tests, width=1000]
+
+=== `api-negative-fuzz-tests.ps1`
+
+Prueba entradas inválidas, JSON malformado, IDs incorrectos, métodos inesperados y payloads peligrosos para verificar que la API no se caiga.
+
+image::evidencia-pruebas/api-negative-fuzz-tests.png[Resultado api-negative-fuzz-tests, width=1000]
+
+=== `manual-pentest-tests.ps1`
+
+Ejecuta pruebas manuales de pentesting contra SQL Injection, XSS, CSRF y estrés ligero.
+
+image::evidencia-pruebas/manual-pentest.png[Resultado manual-pentest-tests, width=1000]
+
+=== `purchase-tests.ps1`
+
+Prueba compras válidas, compras inválidas, totales manipulados y rechazo de compra con rol administrador.
+
+image::evidencia-pruebas/api-compras-test.png[Resultado purchase-tests, width=1000]
+
+=== `smoke-tests.ps1`
+
+Prueba que el sistema esté levantado y que el flujo básico frontend-backend funcione correctamente.
+
+image::evidencia-pruebas/api-smoke-testss.png[Resultado smoke-tests, width=1000]
