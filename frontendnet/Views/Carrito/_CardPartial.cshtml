@@ -1,0 +1,69 @@
+@model CarritoLineaViewModel
+
+<div class="card shadow-sm border-0 h-100">
+    <div class="row g-0 h-100">
+        <div class="col-12 col-md-3 bg-white text-center p-3">
+            <img src="@((Model.Producto.ArchivoId == null) ? "https://placehold.co/300x200/FFF/999?text=Articulo" : $"{ViewBag.Url}/api/archivos/{Model.Producto.ArchivoId}")"
+                 class="img-fluid"
+                 alt="@Model.Producto.Titulo"
+                 style="max-height: 180px;" />
+        </div>
+        <div class="col-12 col-md-9">
+            <div class="card-body h-100 d-flex flex-column gap-3">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <h5 class="card-title mb-1">@Model.Producto.Titulo</h5>
+                        <p class="text-body-secondary mb-2">@Model.Producto.Descripcion</p>
+                        <div>
+                            @foreach (var cat in Model.Producto.Categorias ?? Enumerable.Empty<Categoria>())
+                            {
+                                <span class="badge rounded-pill text-bg-warning me-1">@cat.Nombre</span>
+                            }
+                        </div>
+                    </div>
+                    <form asp-action="Eliminar" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Producto.ProductoId" />
+                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                            <i class="bi bi-trash"></i> Eliminar
+                        </button>
+                    </form>
+                </div>
+
+                <div class="row g-3 mt-auto align-items-end">
+                    <div class="col-12 col-lg-4">
+                        <div class="small text-body-secondary">Precio unitario</div>
+                        <div class="fw-semibold fs-5">@Model.Producto.Precio.ToString("C")</div>
+                    </div>
+                    <div class="col-12 col-lg-4">
+                        <form asp-action="ActualizarCantidad" method="post" class="row g-2 align-items-end js-update-cart-quantity-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Producto.ProductoId" />
+                            <div class="col-12">
+                                <label class="form-label small text-body-secondary mb-1" for="cantidad-@Model.Producto.ProductoId">Cantidad</label>
+                                <select id="cantidad-@Model.Producto.ProductoId" name="cantidad" class="form-select form-select-sm js-cart-quantity-select">
+                                    @for (var cantidad = 1; cantidad <= Model.MaxCantidad; cantidad++)
+                                    {
+                                        if (cantidad == Model.Cantidad)
+                                        {
+                                            <option value="@cantidad" selected>@cantidad</option>
+                                        }
+                                        else
+                                        {
+                                            <option value="@cantidad">@cantidad</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                        </form>
+                        <div class="small text-body-secondary mt-1">Máximo disponible: @Model.MaxCantidad</div>
+                    </div>
+                    <div class="col-12 col-lg-4 text-lg-end">
+                        <div class="small text-body-secondary">Subtotal</div>
+                        <div class="fw-bold fs-4">@Model.Subtotal.ToString("C")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

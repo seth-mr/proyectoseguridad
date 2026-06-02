@@ -1,0 +1,54 @@
+@model CarritoViewModel
+@{
+    ViewData["Title"] = "Carrito de compras";
+    ViewData["SubTitle"] = "Listado";
+}
+
+<h2 class="text-center mb-3">@ViewData["Title"] <small class="text-muted fs-5">@ViewData["SubTitle"]</small></h2>
+
+<div class="row small mb-3">
+    <div class="col text-end">
+        Mostrando @Model.TotalElementos elemento(s)
+    </div>
+</div>
+
+@if (Model.Productos.Count > 0)
+{
+    <div class="row g-4">
+        <div class="col-12 col-xl-8 d-grid gap-3">
+            @foreach (var item in Model.Productos)
+            {
+                <partial name="_CardPartial" model="item" />
+            }
+        </div>
+        <div class="col-12 col-xl-4">
+            <div class="card shadow-sm border-0 sticky-top" style="top: 1rem;">
+                <div class="card-body">
+                    <h4 class="card-title mb-3">Resumen</h4>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-body-secondary">Productos</span>
+                        <span>@Model.TotalElementos</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-body-secondary">Total del carrito</span>
+                        <span class="fw-bold fs-5">@Model.Total.ToString("C")</span>
+                    </div>
+                    <form asp-action="Comprar" method="post" class="d-grid mb-3">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-bag-check"></i> Comprar
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="mt-5">
+        <div class="alert alert-warning" role="alert">
+            Tu carrito está vacío. Agrega productos desde la sección de compra.
+        </div>
+    </div>
+}
