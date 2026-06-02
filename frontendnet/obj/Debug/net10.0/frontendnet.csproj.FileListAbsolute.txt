@@ -1,0 +1,80 @@
+C:\codigo\frontendnet\bin\Debug\net10.0\appsettings.Development.json
+C:\codigo\frontendnet\bin\Debug\net10.0\appsettings.json
+C:\codigo\frontendnet\bin\Debug\net10.0\frontendnet.staticwebassets.endpoints.json
+C:\codigo\frontendnet\bin\Debug\net10.0\frontendnet.deps.json
+C:\codigo\frontendnet\bin\Debug\net10.0\frontendnet.runtimeconfig.json
+C:\codigo\frontendnet\bin\Debug\net10.0\frontendnet.dll
+C:\codigo\frontendnet\bin\Debug\net10.0\frontendnet.pdb
+C:\codigo\frontendnet\obj\Debug\net10.0\rpswa.dswa.cache.json
+C:\codigo\frontendnet\obj\Debug\net10.0\frontendnet.GeneratedMSBuildEditorConfig.editorconfig
+C:\codigo\frontendnet\obj\Debug\net10.0\frontendnet.AssemblyInfoInputs.cache
+C:\codigo\frontendnet\obj\Debug\net10.0\frontendnet.AssemblyInfo.cs
+C:\codigo\frontendnet\obj\Debug\net10.0\frontendnet.csproj.CoreCompileInputs.cache
+C:\codigo\frontendnet\obj\Debug\net10.0\frontendnet.MvcApplicationPartsAssemblyInfo.cache
+C:\codigo\frontendnet\obj\Debug\net10.0\rjimswa.dswa.cache.json
+C:\codigo\frontendnet\obj\Debug\net10.0\rjsmrazor.dswa.cache.json
+C:\codigo\frontendnet\obj\Debug\net10.0\rjsmcshtml.dswa.cache.json
+C:\codigo\frontendnet\obj\Debug\net10.0\scopedcss\bundle\frontendnet.styles.css
+C:\codigo\frontendnet\obj\Debug\net10.0\staticwebassets.build.json
+C:\codigo\frontendnet\obj\Debug\net10.0\staticwebassets.build.json.cache
+C:\codigo\frontendnet\obj\Debug\net10.0\staticwebassets.development.json
+C:\codigo\frontendnet\obj\Debug\net10.0\staticwebassets.build.endpoints.json
+C:\codigo\frontendnet\obj\Debug\net10.0\swae.build.ex.cache
+C:\codigo\frontendnet\obj\Debug\net10.0\frontendnet.dll
+C:\codigo\frontendnet\obj\Debug\net10.0\refint\frontendnet.dll
+C:\codigo\frontendnet\obj\Debug\net10.0\frontendnet.pdb
+C:\codigo\frontendnet\obj\Debug\net10.0\frontendnet.genruntimeconfig.cache
+C:\codigo\frontendnet\obj\Debug\net10.0\ref\frontendnet.dll
+C:\codigo\frontendnet\bin\Debug\net10.0\frontendnet.staticwebassets.runtime.json
+C:\codigo\frontendnet\obj\Debug\net10.0\frontendnet.RazorAssemblyInfo.cache
+C:\codigo\frontendnet\obj\Debug\net10.0\frontendnet.RazorAssemblyInfo.cs
+C:\codigo\frontendnet\obj\Debug\net10.0\compressed\hdcci6m2bv-{0}-m1ul6h58gl-m1ul6h58gl.gz
+C:\codigo\frontendnet\obj\Debug\net10.0\compressed\ut9h32lnx1-{0}-xp49d7dkrh-xp49d7dkrh.gz
+C:\codigo\frontendnet\obj\Debug\net10.0\compressed\b76ikc5b1l-{0}-jlxcyw2b4g-jlxcyw2b4g.gz
+C:\codigo\frontendnet\obj\Debug\net10.0\compressed\mpfl0wapmw-{0}-q6w22cfgfg-q6w22cfgfg.gz
+C:\codigo\frontendnet\obj\Debug\net10.0\compressed\5z8osocz38-{0}-dm76kqpitj-dm76kqpitj.gz
+C:\codigo\frontendnet\obj\Debug\net10.0\frontendnet.sourcelink.json
+C:\codigo\frontendnet\bin\Debug\net10.0\frontendnet.exe
+C:\codigo\frontendnet\obj\Debug\net10.0\compressed\f8bxr7k83h-{0}-0stwqa6kz6-0stwqa6kz6.gz
+C:\codigo\frontendnet\obj\Debug\net10.0\compressed\h9ed98z1f8-{0}-4j88h0rpsu-4j88h0rpsu.gz
+c:\codigo\frontendnet\obj\Debug\net10.0\compressed\sz38ncvshh-{0}-cvby12el0f-cvby12el0f.gz
+C:\Proyecto Seguridad\frontendnet\bin\Debug\net10.0\appsettings.Development.json
+C:\Proyecto Seguridad\frontendnet\bin\Debug\net10.0\frontendnet.staticwebassets.endpoints.json
+C:\Proyecto Seguridad\frontendnet\bin\Debug\net10.0\appsettings.json
+C:\Proyecto Seguridad\frontendnet\bin\Debug\net10.0\frontendnet.staticwebassets.runtime.json
+C:\Proyecto Seguridad\frontendnet\bin\Debug\net10.0\frontendnet.exe
+C:\Proyecto Seguridad\frontendnet\bin\Debug\net10.0\frontendnet.deps.json
+C:\Proyecto Seguridad\frontendnet\bin\Debug\net10.0\frontendnet.runtimeconfig.json
+C:\Proyecto Seguridad\frontendnet\bin\Debug\net10.0\frontendnet.dll
+C:\Proyecto Seguridad\frontendnet\bin\Debug\net10.0\frontendnet.pdb
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\rpswa.dswa.cache.json
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\frontendnet.GeneratedMSBuildEditorConfig.editorconfig
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\frontendnet.AssemblyInfoInputs.cache
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\frontendnet.AssemblyInfo.cs
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\frontendnet.csproj.CoreCompileInputs.cache
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\frontendnet.MvcApplicationPartsAssemblyInfo.cache
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\frontendnet.RazorAssemblyInfo.cache
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\frontendnet.RazorAssemblyInfo.cs
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\frontendnet.sourcelink.json
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\rjimswa.dswa.cache.json
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\rjsmrazor.dswa.cache.json
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\rjsmcshtml.dswa.cache.json
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\scopedcss\bundle\frontendnet.styles.css
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\compressed\hdcci6m2bv-{0}-m1ul6h58gl-m1ul6h58gl.gz
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\compressed\ut9h32lnx1-{0}-xp49d7dkrh-xp49d7dkrh.gz
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\compressed\f8bxr7k83h-{0}-0stwqa6kz6-0stwqa6kz6.gz
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\compressed\b76ikc5b1l-{0}-jlxcyw2b4g-jlxcyw2b4g.gz
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\compressed\sz38ncvshh-{0}-cvby12el0f-cvby12el0f.gz
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\compressed\mpfl0wapmw-{0}-q6w22cfgfg-q6w22cfgfg.gz
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\compressed\5z8osocz38-{0}-dm76kqpitj-dm76kqpitj.gz
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\compressed\h9ed98z1f8-{0}-4j88h0rpsu-4j88h0rpsu.gz
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\staticwebassets.build.json
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\staticwebassets.build.json.cache
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\staticwebassets.development.json
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\staticwebassets.build.endpoints.json
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\swae.build.ex.cache
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\frontendnet.dll
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\refint\frontendnet.dll
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\frontendnet.pdb
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\frontendnet.genruntimeconfig.cache
+C:\Proyecto Seguridad\frontendnet\obj\Debug\net10.0\ref\frontendnet.dll
